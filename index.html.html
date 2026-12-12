@@ -1,0 +1,2155 @@
+<!DOCTYPE html>
+<html lang="ru" class="dark">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no" />
+  <title>kurchatov u18 — Мониторинг тренировок</title>
+  <!-- Telegram Mini App SDK -->
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <!-- Tailwind CSS -->
+  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Inter Font -->
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800;900&display=swap" rel="stylesheet">
+  <script>
+    tailwind.config = {
+      darkMode: 'class',
+      theme: {
+        extend: {
+          fontFamily: {
+            sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'],
+          },
+          colors: {
+            kurchatov: {
+              bg: '#07080c',
+              card: '#0e1118',
+              cardHover: '#141923',
+              border: '#1e2536',
+              blue: '#2563eb',
+              electric: '#3b82f6',
+              glow: '#1d4ed8',
+              accent: '#60a5fa',
+            }
+          }
+        }
+      }
+    };
+  </script>
+  <style>
+    * {
+      -webkit-tap-highlight-color: transparent;
+    }
+    body {
+      font-family: 'Inter', system-ui, -apple-system, sans-serif;
+      background-color: #07080c;
+      color: #f8fafc;
+      overflow-x: hidden;
+    }
+    .glass-header {
+      background: rgba(10, 13, 20, 0.9);
+      backdrop-filter: blur(14px);
+      -webkit-backdrop-filter: blur(14px);
+    }
+    .blue-ring-glow {
+      box-shadow: 0 0 22px rgba(37, 99, 235, 0.5), inset 0 0 8px rgba(59, 130, 246, 0.3);
+    }
+    .card-surface {
+      background: linear-gradient(180deg, rgba(17, 22, 34, 0.96) 0%, rgba(11, 14, 22, 0.98) 100%);
+      border: 1px solid rgba(38, 49, 72, 0.85);
+    }
+    .custom-scroll::-webkit-scrollbar {
+      width: 5px;
+      height: 5px;
+    }
+    .custom-scroll::-webkit-scrollbar-track {
+      background: #0b0e14;
+    }
+    .custom-scroll::-webkit-scrollbar-thumb {
+      background: #1e293b;
+      border-radius: 9999px;
+    }
+    @keyframes fadeSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0);
+      }
+    }
+    .animate-fade-up {
+      animation: fadeSlideUp 0.25s ease-out forwards;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-kurchatov-bg text-slate-100 pb-24">
+  <!-- Toast / Message Banner Container -->
+  <div id="toast-container" class="fixed top-20 left-1/2 -translate-x-1/2 z-50 w-[92%] max-w-md pointer-events-none flex flex-col gap-2"></div>
+
+  <!-- Top Sticky Header -->
+  <header class="glass-header sticky top-0 z-40 border-b border-kurchatov-border/90 px-4 py-3">
+    <div class="max-w-2xl mx-auto flex items-center justify-between gap-3">
+      <div class="flex items-center gap-3 min-w-0">
+        <!-- App Emblem with Inline SVG Fallback for GitHub Pages -->
+        <div class="relative shrink-0 w-12 h-12 rounded-full border-2 border-blue-500 blue-ring-glow bg-[#06070b] overflow-hidden flex items-center justify-center">
+          <img
+            src="GEM_PHOTO_74223022-CC78-4E00-96E8-254DB292E0CC_L0_001_recent_photo_DAF8BF70-BE3A-44F9-8179-93FD3A71EEEE.jpg"
+            alt="kurchatov u18"
+            onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+            class="w-full h-full object-cover"
+          />
+          <svg class="hidden w-full h-full" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="60" cy="60" r="58" fill="#070910" />
+            <circle cx="60" cy="60" r="51" stroke="#2563EB" stroke-width="3.5" />
+            <ellipse cx="60" cy="62" rx="38" ry="18" transform="rotate(-28 60 62)" stroke="#FFFFFF" stroke-width="3.2" />
+            <ellipse cx="60" cy="62" rx="38" ry="18" transform="rotate(34 60 62)" stroke="#FFFFFF" stroke-width="3.2" />
+            <circle cx="43" cy="33" r="10" fill="#FFFFFF" stroke="#070910" stroke-width="1.5" />
+            <path d="M35 30C40 31 46 31 51 30M36 37C41 35 45 35 50 37M43 23V43" stroke="#070910" stroke-width="1.4" />
+            <text x="60" y="65" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="900" font-size="13" letter-spacing="0.5">КУРЧАТОВ</text>
+            <text x="60" y="76" text-anchor="middle" fill="#60A5FA" font-family="Inter, sans-serif" font-weight="800" font-size="9">3x3 • U18</text>
+          </svg>
+          <span class="absolute bottom-0 right-0 w-3 h-3 rounded-full bg-emerald-400 border-2 border-kurchatov-bg"></span>
+        </div>
+
+        <div class="min-w-0">
+          <div class="flex items-center gap-2">
+            <h1 class="text-base sm:text-lg font-extrabold tracking-tight text-white truncate">
+              kurchatov u18
+            </h1>
+            <span class="text-[10px] font-bold uppercase tracking-wider px-2 py-0.5 rounded-full bg-blue-600/20 text-blue-400 border border-blue-500/30">
+              Mini App
+            </span>
+          </div>
+          <p id="header-subtitle" class="text-xs text-slate-400 truncate">
+            Мониторинг баскетбольной подготовки
+          </p>
+          <div class="flex items-center gap-1.5 mt-0.5">
+            <span id="cloud-sync-dot" class="w-2 h-2 rounded-full bg-amber-400"></span>
+            <span id="cloud-sync-status" class="text-[11px] font-medium text-slate-400 truncate">
+              Локальный режим • готов к облаку
+            </span>
+          </div>
+        </div>
+      </div>
+
+      <div class="flex items-center gap-1.5 shrink-0">
+        <button
+          id="manual-sync-btn"
+          type="button"
+          title="Обновить / синхронизировать"
+          class="px-2.5 py-1.5 rounded-xl bg-slate-800/90 hover:bg-slate-700 border border-slate-700 text-slate-200 text-xs font-semibold transition active:scale-95"
+        >
+          ↻ Синхр.
+        </button>
+        <button
+          id="open-welcome-btn"
+          type="button"
+          class="px-3 py-1.5 rounded-xl bg-blue-600/15 hover:bg-blue-600/25 border border-blue-500/30 text-blue-300 text-xs font-semibold transition active:scale-95"
+        >
+          Приветствие
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content Area -->
+  <main class="max-w-2xl mx-auto px-4 pt-4 space-y-4">
+    <!-- Welcome Messages Banner -->
+    <section id="welcome-banner" class="card-surface rounded-2xl p-4 sm:p-5 relative overflow-hidden animate-fade-up">
+      <div class="absolute -right-10 -top-10 w-36 h-36 rounded-full bg-blue-600/15 blur-2xl pointer-events-none"></div>
+      <div class="relative flex items-start gap-3.5">
+        <div class="w-14 h-14 rounded-2xl border border-blue-500/50 bg-[#06070b] overflow-hidden shrink-0 hidden sm:flex items-center justify-center">
+          <img
+            src="GEM_PHOTO_74223022-CC78-4E00-96E8-254DB292E0CC_L0_001_recent_photo_DAF8BF70-BE3A-44F9-8179-93FD3A71EEEE.jpg"
+            alt="kurchatov u18 emblem"
+            onerror="this.style.display='none'; this.nextElementSibling.classList.remove('hidden');"
+            class="w-full h-full object-cover"
+          />
+          <svg class="hidden w-full h-full" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <circle cx="60" cy="60" r="58" fill="#070910" />
+            <circle cx="60" cy="60" r="51" stroke="#2563EB" stroke-width="3.5" />
+            <ellipse cx="60" cy="62" rx="38" ry="18" transform="rotate(-28 60 62)" stroke="#FFFFFF" stroke-width="3.2" />
+            <ellipse cx="60" cy="62" rx="38" ry="18" transform="rotate(34 60 62)" stroke="#FFFFFF" stroke-width="3.2" />
+            <circle cx="43" cy="33" r="10" fill="#FFFFFF" />
+            <text x="60" y="65" text-anchor="middle" fill="#FFFFFF" font-family="Inter, sans-serif" font-weight="900" font-size="13">КУРЧАТОВ</text>
+            <text x="60" y="76" text-anchor="middle" fill="#60A5FA" font-family="Inter, sans-serif" font-weight="800" font-size="9">3x3 • U18</text>
+          </svg>
+        </div>
+
+        <div class="flex-1 min-w-0">
+          <div class="flex items-center justify-between gap-2">
+            <span id="welcome-badge" class="inline-flex items-center gap-1.5 text-[11px] font-bold uppercase tracking-wider text-blue-400">
+              🏀 Добро пожаловать в kurchatov u18
+            </span>
+            <button
+              id="dismiss-welcome-btn"
+              type="button"
+              class="text-xs text-slate-400 hover:text-white px-2 py-0.5 rounded-lg hover:bg-white/5 transition"
+            >
+              Скрыть
+            </button>
+          </div>
+          <h2 id="welcome-title" class="text-base sm:text-lg font-bold text-white mt-1">
+            Приветствуем тебя в команде kurchatov u18!
+          </h2>
+          <p id="welcome-text" class="text-xs sm:text-sm text-slate-300 mt-1 leading-relaxed">
+            Заполни отдельно имя, фамилию, рост и вес, отмечай питание и тренировки в баскетбольном и тренажёрном залах, проходи опрос самочувствия и получай еженедельный отчёт о прогрессе.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Coach Mode Banner (Unlocked when user enters Иван Чиганов) -->
+    <section id="coach-mode-banner" class="hidden rounded-2xl p-4 bg-gradient-to-r from-blue-950/90 via-blue-900/60 to-indigo-950/80 border border-blue-400/40 shadow-lg animate-fade-up">
+      <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+        <div>
+          <div class="flex items-center gap-2">
+            <span class="px-2 py-0.5 text-[10px] font-extrabold uppercase tracking-wider rounded-md bg-amber-400/20 text-amber-300 border border-amber-400/30">
+              Режим тренера
+            </span>
+            <span class="text-xs text-blue-200 font-medium">kurchatov u18</span>
+          </div>
+          <h3 class="text-base font-bold text-white mt-1">
+            Здравствуйте, Иван Чиганов! Доступ открыт ко всем воспитанникам.
+          </h3>
+          <p class="text-xs text-blue-100/80 mt-0.5">
+            Мониторьте антропометрию, питание, посещение залов, опросы самочувствия и недельные отчёты каждого игрока.
+          </p>
+        </div>
+        <button
+          type="button"
+          onclick="switchTab('coach')"
+          class="shrink-0 px-4 py-2.5 rounded-xl bg-blue-500 hover:bg-blue-400 text-white font-bold text-xs shadow-md shadow-blue-600/30 transition active:scale-95"
+        >
+          Открыть воспитанников →
+        </button>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 1: PROFILE & ANTHROPOMETRY (SEPARATE FIELDS + UPDATE SECTION)     -->
+    <!-- ===================================================================== -->
+    <section id="tab-profile" class="tab-panel space-y-4 animate-fade-up">
+      <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-white">Личные данные спортсмена</h2>
+            <p class="text-xs text-slate-400">Каждая графа заполняется и сохраняется отдельно</p>
+          </div>
+          <span id="role-pill" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-500/15 text-blue-300 border border-blue-500/30">
+            Спортсмен
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <!-- Field 1: Имя -->
+          <div class="p-3.5 rounded-xl bg-kurchatov-bg/80 border border-kurchatov-border space-y-2">
+            <label for="input-first-name" class="block text-xs font-bold uppercase tracking-wider text-blue-400">
+              1. Имя
+            </label>
+            <input
+              id="input-first-name"
+              type="text"
+              placeholder="Например: Артём или Иван"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-kurchatov-card border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition"
+            />
+            <div class="flex items-center justify-between gap-2">
+              <span id="saved-first-name-label" class="text-[11px] text-slate-400 truncate">Не сохранено</span>
+              <button
+                id="save-first-name-btn"
+                type="button"
+                class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition active:scale-95"
+              >
+                Сохранить имя
+              </button>
+            </div>
+          </div>
+
+          <!-- Field 2: Фамилия -->
+          <div class="p-3.5 rounded-xl bg-kurchatov-bg/80 border border-kurchatov-border space-y-2">
+            <label for="input-last-name" class="block text-xs font-bold uppercase tracking-wider text-blue-400">
+              2. Фамилия
+            </label>
+            <input
+              id="input-last-name"
+              type="text"
+              placeholder="Например: Соколов или Чиганов"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-kurchatov-card border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition"
+            />
+            <div class="flex items-center justify-between gap-2">
+              <span id="saved-last-name-label" class="text-[11px] text-slate-400 truncate">Не сохранено</span>
+              <button
+                id="save-last-name-btn"
+                type="button"
+                class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition active:scale-95"
+              >
+                Сохранить фамилию
+              </button>
+            </div>
+          </div>
+
+          <!-- Field 3: Рост -->
+          <div class="p-3.5 rounded-xl bg-kurchatov-bg/80 border border-kurchatov-border space-y-2">
+            <label for="input-height" class="block text-xs font-bold uppercase tracking-wider text-blue-400">
+              3. Рост (см)
+            </label>
+            <input
+              id="input-height"
+              type="number"
+              min="100"
+              max="250"
+              step="0.5"
+              placeholder="Например: 192"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-kurchatov-card border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition"
+            />
+            <div class="flex items-center justify-between gap-2">
+              <span id="saved-height-label" class="text-[11px] text-slate-400 truncate">Не указан</span>
+              <button
+                id="save-height-btn"
+                type="button"
+                class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition active:scale-95"
+              >
+                Сохранить рост
+              </button>
+            </div>
+          </div>
+
+          <!-- Field 4: Вес -->
+          <div class="p-3.5 rounded-xl bg-kurchatov-bg/80 border border-kurchatov-border space-y-2">
+            <label for="input-weight" class="block text-xs font-bold uppercase tracking-wider text-blue-400">
+              4. Вес (кг)
+            </label>
+            <input
+              id="input-weight"
+              type="number"
+              min="30"
+              max="200"
+              step="0.1"
+              placeholder="Например: 84.5"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-kurchatov-card border border-slate-700/80 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500 transition"
+            />
+            <div class="flex items-center justify-between gap-2">
+              <span id="saved-weight-label" class="text-[11px] text-slate-400 truncate">Не указан</span>
+              <button
+                id="save-weight-btn"
+                type="button"
+                class="px-3 py-1.5 rounded-lg bg-blue-600 hover:bg-blue-500 text-white text-xs font-semibold transition active:scale-95"
+              >
+                Сохранить вес
+              </button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Dedicated Section to Update Height & Weight -->
+      <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex items-center justify-between">
+          <div>
+            <h3 class="text-base font-bold text-white">Обновление данных роста и веса</h3>
+            <p class="text-xs text-slate-400">Изменяйте актуальные показатели при повторных замерах</p>
+          </div>
+          <span class="text-xs font-semibold text-blue-400">Динамика</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl bg-blue-950/30 border border-blue-500/20">
+            <div class="text-[11px] text-slate-400">Текущий рост</div>
+            <div id="current-height-display" class="text-xl font-extrabold text-white mt-0.5">— см</div>
+          </div>
+          <div class="p-3 rounded-xl bg-blue-950/30 border border-blue-500/20">
+            <div class="text-[11px] text-slate-400">Текущий вес</div>
+            <div id="current-weight-display" class="text-xl font-extrabold text-white mt-0.5">— кг</div>
+          </div>
+        </div>
+
+        <form id="update-body-form" class="grid grid-cols-1 sm:grid-cols-3 gap-3 items-end">
+          <div>
+            <label for="update-height-input" class="block text-xs font-medium text-slate-300 mb-1">Новый рост (см)</label>
+            <input
+              id="update-height-input"
+              type="number"
+              step="0.5"
+              min="100"
+              max="250"
+              placeholder="см"
+              class="w-full px-3 py-2 rounded-xl bg-kurchatov-bg border border-slate-700 text-sm text-white focus:outline-none focus:border-blue-500"
+            />
+          </div>
+          <div>
+            <label for="update-weight-input" class="block text-xs font-medium text-slate-300 mb-1">Новый вес (кг)</label>
+            <input
+              id="update-weight-input"
+              type="number"
+              step="0.1"
+              min="30"
+              max="200"
+              placeholder="кг"
+              class="w-full px-3 py-2 rounded-xl bg-kurchatov-bg border border-slate-700 text-sm text-white focus:outline-none focus:border-blue-500"
+            />
+          </div>
+          <button
+            type="submit"
+            class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-blue-500 hover:from-blue-500 hover:to-blue-400 text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-600/25 transition active:scale-95"
+          >
+            Обновить рост и вес
+          </button>
+        </form>
+
+        <!-- Body Measurements History -->
+        <div class="space-y-2 pt-2 border-t border-kurchatov-border/70">
+          <div class="text-xs font-semibold text-slate-300">История изменений роста и веса</div>
+          <div id="body-history-list" class="space-y-2 max-h-48 overflow-y-auto custom-scroll pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 2: WORKOUTS (BASKETBALL GYM + WEIGHT GYM 3x/WEEK + WELLNESS)      -->
+    <!-- ===================================================================== -->
+    <section id="tab-workouts" class="tab-panel hidden space-y-4 animate-fade-up">
+      <!-- Weekly Gym Plan Progress Banner -->
+      <div id="gym-plan-card" class="card-surface rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-blue-400">План тренажёрного зала</span>
+            <h2 class="text-base sm:text-lg font-bold text-white mt-0.5">
+              Тренировки в тренажёрном зале за неделю: <span id="gym-week-count" class="text-blue-400">0</span> / 3
+            </h2>
+          </div>
+          <span id="gym-plan-badge" class="px-3 py-1 rounded-full text-xs font-bold bg-blue-600/20 text-blue-300 border border-blue-500/30">
+            В процессе
+          </span>
+        </div>
+
+        <div class="w-full h-3 rounded-full bg-slate-800 overflow-hidden p-0.5">
+          <div id="gym-progress-bar" class="h-full rounded-full bg-gradient-to-r from-blue-600 to-cyan-400 transition-all duration-300" style="width: 0%"></div>
+        </div>
+
+        <!-- Completion Message after 3 Gym Workouts -->
+        <div id="gym-completed-banner" class="hidden rounded-xl p-3.5 bg-emerald-500/15 border border-emerald-400/40 text-emerald-200 flex items-center gap-3">
+          <span class="text-2xl">🏆</span>
+          <div>
+            <div class="font-extrabold text-sm sm:text-base text-emerald-300">
+              Ваш тренировочный план на эту неделю завершен
+            </div>
+            <div class="text-xs text-emerald-200/80 mt-0.5">
+              Отличная работа! Все 3 обязательные сессии в тренажёрном зале выполнены.
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Two Main Training Options -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+        <!-- Option 1: Basketball Hall -->
+        <div class="card-surface rounded-2xl p-4 flex flex-col justify-between space-y-3 border-l-4 border-l-blue-500">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-2xl">🏀</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-blue-500/15 text-blue-300">
+                Площадка / 3x3 / 5x5
+              </span>
+            </div>
+            <h3 class="text-base font-bold text-white mt-2">Тренировка в баскетбольном зале</h3>
+            <p class="text-xs text-slate-400 mt-1">
+              Тактика, бросковая сессия, игровые отрезки, защита и работа с мячом.
+            </p>
+          </div>
+          <div class="space-y-2">
+            <input
+              id="bball-notes-input"
+              type="text"
+              placeholder="Акцент тренировки (например: броски 3x3)"
+              class="w-full px-3 py-2 rounded-xl bg-kurchatov-bg border border-slate-700 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+            />
+            <button
+              id="start-bball-workout-btn"
+              type="button"
+              class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs sm:text-sm shadow-md shadow-blue-600/25 transition active:scale-95"
+            >
+              Отметить баскетбольную тренировку
+            </button>
+          </div>
+        </div>
+
+        <!-- Option 2: Gym / Weight Room -->
+        <div class="card-surface rounded-2xl p-4 flex flex-col justify-between space-y-3 border-l-4 border-l-indigo-400">
+          <div>
+            <div class="flex items-center justify-between">
+              <span class="text-2xl">🏋️</span>
+              <span class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-indigo-500/15 text-indigo-300">
+                Силовая / Взрывная сила
+              </span>
+            </div>
+            <h3 class="text-base font-bold text-white mt-2">Тренировка в тренажерном зале</h3>
+            <p class="text-xs text-slate-400 mt-1">
+              Отметьте тренировку в любой день недели и укажите рабочие веса или упражнения.
+            </p>
+          </div>
+          <button
+            id="open-gym-modal-btn"
+            type="button"
+            class="w-full py-2.5 px-4 rounded-xl bg-indigo-600 hover:bg-indigo-500 text-white font-bold text-xs sm:text-sm shadow-md shadow-indigo-600/25 transition active:scale-95"
+          >
+            Выбрать день и отметить зал
+          </button>
+        </div>
+      </div>
+
+      <!-- Gym Log Form Panel (Any Day Selection + Lifted Weights) -->
+      <div id="gym-log-panel" class="card-surface rounded-2xl p-4 sm:p-5 space-y-3.5 border border-blue-500/30">
+        <div class="flex items-center justify-between">
+          <h3 class="text-sm sm:text-base font-bold text-white">Отметка посещения тренажёрного зала</h3>
+          <span class="text-[11px] text-slate-400">Любой день недели</span>
+        </div>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div>
+            <label for="gym-date-input" class="block text-xs font-medium text-slate-300 mb-1">Дата тренировки</label>
+            <input
+              id="gym-date-input"
+              type="date"
+              class="w-full px-3 py-2 rounded-xl bg-kurchatov-bg border border-slate-700 text-sm text-white focus:outline-none focus:border-blue-500"
+            />
+          </div>
+          <div>
+            <label for="gym-load-input" class="block text-xs font-medium text-slate-300 mb-1">Веса / прогресс в поднятии (кг)</label>
+            <input
+              id="gym-load-input"
+              type="text"
+              placeholder="Например: Присед 90 кг, Жим 65 кг"
+              class="w-full px-3 py-2 rounded-xl bg-kurchatov-bg border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+            />
+          </div>
+        </div>
+        <div>
+          <label for="gym-notes-input" class="block text-xs font-medium text-slate-300 mb-1">Комментарий к тренировке (опционально)</label>
+          <input
+            id="gym-notes-input"
+            type="text"
+            placeholder="Например: взрывная работа на ноги, кор, плечи"
+            class="w-full px-3 py-2 rounded-xl bg-kurchatov-bg border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+          />
+        </div>
+        <button
+          id="submit-gym-session-btn"
+          type="button"
+          class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm transition active:scale-95"
+        >
+          Сохранить тренировку в тренажёрном зале и перейти к опросу
+        </button>
+      </div>
+
+      <!-- Post-Workout Wellness Survey Card -->
+      <div id="wellness-survey-card" class="card-surface rounded-2xl p-4 sm:p-5 space-y-4 border border-blue-500/40">
+        <div class="flex items-start justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Опрос после каждой тренировки</span>
+            <h3 id="survey-workout-context" class="text-base sm:text-lg font-bold text-white mt-0.5">
+              Оценка самочувствия после тренировки
+            </h3>
+            <p class="text-xs text-slate-400 mt-0.5">
+              Заполняется после каждой тренировки в баскетбольном или тренажёрном зале
+            </p>
+          </div>
+          <span id="survey-status-badge" class="px-2.5 py-1 rounded-full text-[11px] font-semibold bg-amber-500/15 text-amber-300 border border-amber-500/30 shrink-0">
+            Опрос
+          </span>
+        </div>
+
+        <form id="wellness-form" class="space-y-4">
+          <!-- 1. Состояние сна -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <label for="survey-sleep" class="font-semibold text-slate-200">1. Состояние сна (1 — плохой, 5 — отличный)</label>
+              <span id="val-sleep" class="font-bold text-blue-400">4 / 5</span>
+            </div>
+            <input id="survey-sleep" type="range" min="1" max="5" value="4" class="w-full accent-blue-500 cursor-pointer" />
+          </div>
+
+          <!-- 2. Боль в мышцах -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <label for="survey-muscle" class="font-semibold text-slate-200">2. Боль в мышцах (0 — нет, 5 — сильная)</label>
+              <span id="val-muscle" class="font-bold text-blue-400">2 / 5</span>
+            </div>
+            <input id="survey-muscle" type="range" min="0" max="5" value="2" class="w-full accent-blue-500 cursor-pointer" />
+          </div>
+
+          <!-- 3. Боль в суставах -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <label for="survey-joint" class="font-semibold text-slate-200">3. Боль в суставах (0 — нет, 5 — сильная)</label>
+              <span id="val-joint" class="font-bold text-blue-400">1 / 5</span>
+            </div>
+            <input id="survey-joint" type="range" min="0" max="5" value="1" class="w-full accent-blue-500 cursor-pointer" />
+          </div>
+
+          <!-- 4. Головные боли -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <label for="survey-headache" class="font-semibold text-slate-200">4. Головные боли (0 — нет, 5 — сильные)</label>
+              <span id="val-headache" class="font-bold text-blue-400">0 / 5</span>
+            </div>
+            <input id="survey-headache" type="range" min="0" max="5" value="0" class="w-full accent-blue-500 cursor-pointer" />
+          </div>
+
+          <!-- 5. Настроение -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <label for="survey-mood" class="font-semibold text-slate-200">5. Настроение (1 — подавленное, 5 — отличное)</label>
+              <span id="val-mood" class="font-bold text-blue-400">4 / 5</span>
+            </div>
+            <input id="survey-mood" type="range" min="1" max="5" value="4" class="w-full accent-blue-500 cursor-pointer" />
+          </div>
+
+          <!-- 6. Мотивация -->
+          <div class="space-y-1.5">
+            <div class="flex justify-between text-xs">
+              <label for="survey-motivation" class="font-semibold text-slate-200">6. Мотивация (1 — низкая, 5 — максимальная)</label>
+              <span id="val-motivation" class="font-bold text-blue-400">5 / 5</span>
+            </div>
+            <input id="survey-motivation" type="range" min="1" max="5" value="5" class="w-full accent-blue-500 cursor-pointer" />
+          </div>
+
+          <!-- Extra wellbeing & basketball progress note -->
+          <div>
+            <label for="survey-comment" class="block text-xs font-medium text-slate-300 mb-1">Дополнительно о самочувствии / прогрессе в баскетболе</label>
+            <input
+              id="survey-comment"
+              type="text"
+              placeholder="Например: лёгкость в ногах, хорошо летел средний бросок"
+              class="w-full px-3 py-2 rounded-xl bg-kurchatov-bg border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+            />
+          </div>
+
+          <button
+            type="submit"
+            class="w-full py-2.5 px-4 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-bold text-sm shadow-md shadow-blue-600/25 transition active:scale-95"
+          >
+            Отправить опрос самочувствия
+          </button>
+        </form>
+      </div>
+
+      <!-- Recent Workouts & Wellness History -->
+      <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-3">
+        <h3 class="text-base font-bold text-white">История тренировок и опросов самочувствия</h3>
+        <div id="workouts-history-list" class="space-y-2.5 max-h-80 overflow-y-auto custom-scroll pr-1"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 3: NUTRITION LOG (ПИТАНИЕ С ИСТОРИЕЙ)                             -->
+    <!-- ===================================================================== -->
+    <section id="tab-nutrition" class="tab-panel hidden space-y-4 animate-fade-up">
+      <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-4">
+        <div>
+          <span class="text-[11px] font-bold uppercase tracking-wider text-blue-400">Дневник питания</span>
+          <h2 class="text-base sm:text-lg font-bold text-white mt-0.5">Что вы сегодня ели</h2>
+          <p class="text-xs text-slate-400">Отмечайте приёмы пищи — вся история сохраняется автоматически</p>
+        </div>
+
+        <form id="nutrition-form" class="space-y-3">
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+            <div>
+              <label for="meal-type-select" class="block text-xs font-medium text-slate-300 mb-1">Приём пищи</label>
+              <select
+                id="meal-type-select"
+                class="w-full px-3 py-2.5 rounded-xl bg-kurchatov-bg border border-slate-700 text-sm text-white focus:outline-none focus:border-blue-500"
+              >
+                <option value="Завтрак">🍳 Завтрак</option>
+                <option value="Обед">🍲 Обед</option>
+                <option value="Перекус перед тренировкой">🍌 Перекус перед тренировкой</option>
+                <option value="Ужин">🥩 Ужин</option>
+                <option value="Восстановление после тренировки">🥛 После тренировки / Поздний приём</option>
+              </select>
+            </div>
+            <div>
+              <label for="meal-date-input" class="block text-xs font-medium text-slate-300 mb-1">Дата</label>
+              <input
+                id="meal-date-input"
+                type="date"
+                class="w-full px-3 py-2.5 rounded-xl bg-kurchatov-bg border border-slate-700 text-sm text-white focus:outline-none focus:border-blue-500"
+              />
+            </div>
+          </div>
+
+          <div>
+            <label for="meal-food-input" class="block text-xs font-medium text-slate-300 mb-1">Что вы съели</label>
+            <input
+              id="meal-food-input"
+              type="text"
+              required
+              placeholder="Например: овсянка с бананом и творогом, куриная грудка с рисом"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-kurchatov-bg border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+            />
+          </div>
+
+          <div>
+            <label for="meal-kcal-input" class="block text-xs font-medium text-slate-300 mb-1">Калории / КБЖУ заметка (опционально)</label>
+            <input
+              id="meal-kcal-input"
+              type="text"
+              placeholder="Например: ~650 ккал, много белка и сложных углеводов"
+              class="w-full px-3.5 py-2.5 rounded-xl bg-kurchatov-bg border border-slate-700 text-sm text-white placeholder-slate-500 focus:outline-none focus:border-blue-500"
+            />
+          </div>
+
+          <button
+            type="submit"
+            class="w-full py-2.5 px-4 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-sm shadow-md shadow-blue-600/25 transition active:scale-95"
+          >
+            + Отметить приём пищи
+          </button>
+        </form>
+      </div>
+
+      <!-- Saved Nutrition History -->
+      <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-3">
+        <div class="flex items-center justify-between">
+          <h3 class="text-base font-bold text-white">История питания</h3>
+          <span id="nutrition-total-count" class="text-xs text-slate-400">0 записей</span>
+        </div>
+        <div id="nutrition-history-list" class="space-y-3 max-h-96 overflow-y-auto custom-scroll pr-1"></div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 4: WEEKLY PROGRESS REPORT                                         -->
+    <!-- ===================================================================== -->
+    <section id="tab-report" class="tab-panel hidden space-y-4 animate-fade-up">
+      <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-blue-400">Итоги недели • kurchatov u18</span>
+            <h2 class="text-base sm:text-lg font-bold text-white mt-0.5">Еженедельный отчёт спортсмена</h2>
+            <p class="text-xs text-slate-400">Прогресс в весах на поднятие и прогресс в баскетболе</p>
+          </div>
+          <button
+            id="generate-weekly-report-btn"
+            type="button"
+            class="px-4 py-2 rounded-xl bg-blue-600 hover:bg-blue-500 text-white font-bold text-xs shadow-md shadow-blue-600/25 transition active:scale-95"
+          >
+            Сформировать / Отправить отчёт недели
+          </button>
+        </div>
+
+        <!-- Lifting Progress & Basketball Progress Blocks -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3.5">
+          <div class="p-4 rounded-xl bg-kurchatov-bg/90 border border-kurchatov-border space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-indigo-400">🏋️ Прогресс в весах на поднятие</span>
+            </div>
+            <p id="report-lifting-summary" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
+          </div>
+
+          <div class="p-4 rounded-xl bg-kurchatov-bg/90 border border-kurchatov-border space-y-2">
+            <div class="flex items-center justify-between">
+              <span class="text-xs font-bold uppercase tracking-wider text-blue-400">🏀 Прогресс в баскетболе</span>
+            </div>
+            <p id="report-basketball-summary" class="text-xs sm:text-sm text-slate-200 leading-relaxed"></p>
+          </div>
+        </div>
+
+        <!-- Formatted Weekly Report Preview (Telegram Message Style) -->
+        <div class="rounded-2xl bg-slate-900/90 border border-blue-500/30 p-4 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-bold text-blue-300">📩 Отчёт в конце недели (предпросмотр сообщения)</span>
+            <button
+              id="copy-report-btn"
+              type="button"
+              class="text-xs px-2.5 py-1 rounded-lg bg-blue-600/20 hover:bg-blue-600/30 text-blue-300 font-semibold transition"
+            >
+              Копировать текст
+            </button>
+          </div>
+          <pre id="weekly-report-message" class="whitespace-pre-wrap text-xs text-slate-200 font-sans leading-relaxed pt-1"></pre>
+        </div>
+
+        <!-- Archive of Sent / Generated Weekly Reports -->
+        <div class="space-y-2 pt-2 border-t border-kurchatov-border/70">
+          <h3 class="text-xs font-bold uppercase tracking-wider text-slate-400">История еженедельных отчётов</h3>
+          <div id="weekly-reports-archive" class="space-y-2 max-h-60 overflow-y-auto custom-scroll pr-1"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ===================================================================== -->
+    <!-- TAB 5: COACH DASHBOARD (ИВАН ЧИГАНОВ)                                 -->
+    <!-- ===================================================================== -->
+    <section id="tab-coach" class="tab-panel hidden space-y-4 animate-fade-up">
+      <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <span class="text-[11px] font-bold uppercase tracking-wider text-amber-400">Панель тренера • kurchatov u18</span>
+            <h2 class="text-base sm:text-lg font-bold text-white mt-0.5">Мониторинг воспитанников — Иван Чиганов</h2>
+            <p class="text-xs text-slate-400">Выберите любого воспитанника, чтобы просмотреть его показатели и прогресс</p>
+          </div>
+          <span id="coach-athletes-count" class="px-3 py-1 rounded-full text-xs font-bold bg-blue-600/20 text-blue-300 border border-blue-500/30 self-start">
+            0 игроков
+          </span>
+        </div>
+
+        <!-- Athlete Selector Chips -->
+        <div id="coach-athlete-list" class="flex flex-wrap gap-2"></div>
+
+        <!-- Selected Athlete Detailed Monitoring -->
+        <div id="coach-athlete-detail" class="rounded-2xl bg-kurchatov-bg/90 border border-kurchatov-border p-4 space-y-4"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Bottom Navigation Bar (Telegram Mini App Style) -->
+  <nav class="glass-header fixed bottom-0 inset-x-0 z-40 border-t border-kurchatov-border px-2 py-1.5">
+    <div id="bottom-nav-grid" class="max-w-2xl mx-auto grid grid-cols-4 gap-1">
+      <button
+        type="button"
+        data-tab="profile"
+        class="nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-blue-400 bg-blue-600/15 font-semibold text-[11px] transition"
+      >
+        <span class="text-base leading-none mb-1">👤</span>
+        <span>Профиль</span>
+      </button>
+      <button
+        type="button"
+        data-tab="workouts"
+        class="nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-slate-400 font-medium text-[11px] transition"
+      >
+        <span class="text-base leading-none mb-1">🏀</span>
+        <span>Тренировки</span>
+      </button>
+      <button
+        type="button"
+        data-tab="nutrition"
+        class="nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-slate-400 font-medium text-[11px] transition"
+      >
+        <span class="text-base leading-none mb-1">🥗</span>
+        <span>Питание</span>
+      </button>
+      <button
+        type="button"
+        data-tab="report"
+        class="nav-btn flex flex-col items-center justify-center py-2 px-1 rounded-xl text-slate-400 font-medium text-[11px] transition"
+      >
+        <span class="text-base leading-none mb-1">📊</span>
+        <span>Отчёт</span>
+      </button>
+      <button
+        id="nav-coach-btn"
+        type="button"
+        data-tab="coach"
+        class="nav-btn hidden flex flex-col items-center justify-center py-2 px-1 rounded-xl text-slate-400 font-medium text-[11px] transition"
+      >
+        <span class="text-base leading-none mb-1">📋</span>
+        <span>Тренер</span>
+      </button>
+    </div>
+  </nav>
+
+  <script type="module">
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
+    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
+    import { getFirestore, doc, getDoc, setDoc, collection, onSnapshot } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+
+    // =========================================================================
+    // KURCHATOV U18 — TELEGRAM MINI APP STATE + FIRESTORE CLOUD SYNC + LOCALSTORAGE
+    // =========================================================================
+    const STORAGE_KEY = 'kurchatov_u18_state_v1';
+    const appId = typeof __app_id !== 'undefined' && __app_id ? __app_id : 'kurchatov-u18';
+
+    let cloudDb = null;
+    let cloudAuth = null;
+    let cloudUser = null;
+    let cloudEnabled = false;
+    let unsubscribeRosterListener = null;
+    let isApplyingRemoteUpdate = false;
+
+    const tgApp = window.Telegram && window.Telegram.WebApp ? window.Telegram.WebApp : null;
+    if (tgApp) {
+      try {
+        tgApp.ready();
+        tgApp.expand();
+        document.documentElement.classList.add('dark');
+      } catch (e) {
+        console.warn('Telegram WebApp init skipped:', e);
+      }
+    }
+
+    function setCloudStatus(mode, text) {
+      const dot = document.getElementById('cloud-sync-dot');
+      const label = document.getElementById('cloud-sync-status');
+      if (!dot || !label) return;
+
+      label.textContent = text;
+      if (mode === 'online') {
+        dot.className = 'w-2 h-2 rounded-full bg-emerald-400';
+        label.className = 'text-[11px] font-semibold text-emerald-300 truncate';
+      } else if (mode === 'syncing') {
+        dot.className = 'w-2 h-2 rounded-full bg-blue-400 animate-pulse';
+        label.className = 'text-[11px] font-semibold text-blue-300 truncate';
+      } else {
+        dot.className = 'w-2 h-2 rounded-full bg-amber-400';
+        label.className = 'text-[11px] font-medium text-amber-300/90 truncate';
+      }
+    }
+
+    function getAthleteDocId() {
+      const fn = (state.profile.firstName || '').trim().toLowerCase().replace(/[^a-zа-яё0-9_-]+/gi, '_');
+      const ln = (state.profile.lastName || '').trim().toLowerCase().replace(/[^a-zа-яё0-9_-]+/gi, '_');
+      const combined = `${fn}_${ln}`.replace(/^_+|_+$/g, '');
+      return combined ? `athlete_${combined}` : 'current-athlete-user';
+    }
+
+    function getTodayISO() {
+      const now = new Date();
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - offset * 60000);
+      return local.toISOString().split('T')[0];
+    }
+
+    function getRelativeDateISO(daysDelta) {
+      const now = new Date();
+      now.setDate(now.getDate() + daysDelta);
+      const offset = now.getTimezoneOffset();
+      const local = new Date(now.getTime() - offset * 60000);
+      return local.toISOString().split('T')[0];
+    }
+
+    function getWeekStartISO(dateStr = getTodayISO()) {
+      const d = new Date(dateStr + 'T12:00:00');
+      const day = d.getDay();
+      const diffToMonday = (day + 6) % 7;
+      d.setDate(d.getDate() - diffToMonday);
+      const offset = d.getTimezoneOffset();
+      const local = new Date(d.getTime() - offset * 60000);
+      return local.toISOString().split('T')[0];
+    }
+
+    // Default roster of athletes ("воспитанники") visible to Coach Иван Чиганов
+    const DEFAULT_ROSTER = [
+      {
+        id: 'athlete-1',
+        firstName: 'Максим',
+        lastName: 'Волков',
+        height: 194,
+        weight: 86.2,
+        bodyHistory: [
+          { date: getRelativeDateISO(-20), height: 193.5, weight: 84.8 },
+          { date: getRelativeDateISO(-8), height: 194, weight: 85.5 },
+          { date: getRelativeDateISO(-1), height: 194, weight: 86.2 }
+        ],
+        gymSessions: [
+          { date: getRelativeDateISO(-5), load: 'Присед 95 кг, Жим лёжа 70 кг', notes: 'Силовая база + кор' },
+          { date: getRelativeDateISO(-3), load: 'Становая тяга 110 кг, Выпрыгивания +15 кг', notes: 'Взрывная сила' },
+          { date: getRelativeDateISO(-1), load: 'Жим гантелей 28 кг, Тяга блока 65 кг', notes: 'Верх тела и стабильность' }
+        ],
+        basketballSessions: [
+          { date: getRelativeDateISO(-4), notes: 'Работа в посте, броски с ведения, защита 1 на 1' },
+          { date: getRelativeDateISO(-2), notes: 'Быстрый прорыв 3x3, процент трёхочковых 42%' }
+        ],
+        wellnessSurveys: [
+          {
+            date: getRelativeDateISO(-1),
+            workoutType: 'Тренажерный зал',
+            sleep: 4,
+            musclePain: 2,
+            jointPain: 1,
+            headache: 0,
+            mood: 5,
+            motivation: 5,
+            comment: 'Отличный тонус, ноги готовы к игре'
+          }
+        ],
+        nutritionLog: [
+          { date: getTodayISO(), mealType: 'Завтрак', food: 'Овсяная каша, 3 яйца, творог 150 г', kcal: '~720 ккал' },
+          { date: getTodayISO(), mealType: 'Обед', food: 'Говядина тушёная, гречка, салат из свежих овощей', kcal: '~850 ккал' }
+        ],
+        liftingProgressText: 'Присед вырос с 85 до 95 кг (+10 кг), жим лёжа с 62.5 до 70 кг (+7.5 кг).',
+        basketballProgressText: 'Увереннее действует в контакте 3x3, улучшил реализацию бросков со средней дистанции и контроль мяча под прессингом.'
+      },
+      {
+        id: 'athlete-2',
+        firstName: 'Даниил',
+        lastName: 'Орлов',
+        height: 187,
+        weight: 77.5,
+        bodyHistory: [
+          { date: getRelativeDateISO(-18), height: 186.5, weight: 76.4 },
+          { date: getRelativeDateISO(-2), height: 187, weight: 77.5 }
+        ],
+        gymSessions: [
+          { date: getRelativeDateISO(-4), load: 'Присед 80 кг, Выпады с гантелями 20 кг', notes: 'Скоростно-силовая' },
+          { date: getRelativeDateISO(-2), load: 'Жим штанги 57.5 кг, Тяга штанги 60 кг', notes: 'Выносливость и плечевой пояс' }
+        ],
+        basketballSessions: [
+          { date: getRelativeDateISO(-5), notes: 'Пик-н-ролл, ведение левой рукой, штрафные 85%' },
+          { date: getRelativeDateISO(-1), notes: 'Игровая практика 3x3, высокая скорость переходов' }
+        ],
+        wellnessSurveys: [
+          {
+            date: getRelativeDateISO(-1),
+            workoutType: 'Тренировка в баскетбольном зале',
+            sleep: 5,
+            musclePain: 1,
+            jointPain: 0,
+            headache: 0,
+            mood: 4,
+            motivation: 5,
+            comment: 'Сон 8.5 часов, бодрость на всей тренировке'
+          }
+        ],
+        nutritionLog: [
+          { date: getTodayISO(), mealType: 'Завтрак', food: 'Сырники со сметаной, банан, какао', kcal: '~640 ккал' },
+          { date: getTodayISO(), mealType: 'Ужин', food: 'Запечённый лосось, киноа, брокколи', kcal: '~790 ккал' }
+        ],
+        liftingProgressText: 'Присед прибавил +7.5 кг (до 80 кг), выросла взрывная сила в выпадах и прыжках.',
+        basketballProgressText: 'Стал быстрее принимать решения на периметре, выросла точность дальних бросков и активность в перехватах.'
+      },
+      {
+        id: 'athlete-3',
+        firstName: 'Егор',
+        lastName: 'Морозов',
+        height: 201,
+        weight: 94.0,
+        bodyHistory: [
+          { date: getRelativeDateISO(-21), height: 200, weight: 92.8 },
+          { date: getRelativeDateISO(-3), height: 201, weight: 94.0 }
+        ],
+        gymSessions: [
+          { date: getRelativeDateISO(-6), load: 'Жим ногами 160 кг, Жим лёжа 75 кг', notes: 'Сила ног и корпуса' },
+          { date: getRelativeDateISO(-3), load: 'Румынская тяга 95 кг, Подтягивания с отягощением +10 кг', notes: 'Спина и хват' },
+          { date: getRelativeDateISO(-1), load: 'Присед со штангой 100 кг', notes: 'Третья силовая за неделю' }
+        ],
+        basketballSessions: [
+          { date: getRelativeDateISO(-3), notes: 'Подборы в нападении и защите, постановка заслонов' }
+        ],
+        wellnessSurveys: [
+          {
+            date: getRelativeDateISO(-1),
+            workoutType: 'Тренажерный зал',
+            sleep: 3,
+            musclePain: 3,
+            jointPain: 2,
+            headache: 0,
+            mood: 4,
+            motivation: 4,
+            comment: 'Небольшая крепатура квадрицепсов после приседа 100 кг'
+          }
+        ],
+        nutritionLog: [
+          { date: getTodayISO(), mealType: 'Обед', food: 'Индейка, рис басмати, авокадо, салат', kcal: '~910 ккал' }
+        ],
+        liftingProgressText: 'Присед достиг 100 кг (+10 кг за месяц), жим ногами стабилен на 160 кг.',
+        basketballProgressText: 'Усилил борьбу за подбор на щитах и качество заслонов для партнёров.'
+      }
+    ];
+
+    function createInitialState() {
+      return {
+        activeTab: 'profile',
+        welcomeDismissed: false,
+        profile: {
+          firstName: '',
+          lastName: '',
+          height: null,
+          weight: null
+        },
+        bodyHistory: [],
+        gymSessions: [],
+        basketballSessions: [],
+        wellnessSurveys: [],
+        nutritionLog: [],
+        weeklyReports: [],
+        lastWorkoutContext: 'Общая оценка самочувствия',
+        roster: DEFAULT_ROSTER,
+        selectedCoachAthleteId: DEFAULT_ROSTER[0].id,
+        updatedAt: getTodayISO()
+      };
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return createInitialState();
+        const parsed = JSON.parse(raw);
+        const base = createInitialState();
+        return {
+          ...base,
+          ...parsed,
+          profile: { ...base.profile, ...(parsed.profile || {}) },
+          roster: Array.isArray(parsed.roster) && parsed.roster.length > 0 ? parsed.roster : DEFAULT_ROSTER
+        };
+      } catch (err) {
+        console.error('Failed to load state:', err);
+        return createInitialState();
+      }
+    }
+
+    let state = loadState();
+
+    async function pushCurrentAthleteAndProfileToCloud(showFeedback = false) {
+      if (!cloudEnabled || !cloudDb || !cloudUser) {
+        setCloudStatus('local', 'Локальный режим • сохранено в браузере');
+        return;
+      }
+
+      try {
+        setCloudStatus('syncing', 'Синхронизация с облаком...');
+        const docId = getAthleteDocId();
+        const fn = (state.profile.firstName || '').trim();
+        const ln = (state.profile.lastName || '').trim();
+
+        if (!isCoachIvanChiganov() && (fn || ln || state.gymSessions.length || state.basketballSessions.length || state.nutritionLog.length)) {
+          const latestGym = state.gymSessions[0];
+          const latestBball = state.basketballSessions[0];
+          const athletePayload = {
+            id: docId,
+            firstName: fn || 'Спортсмен',
+            lastName: ln || 'kurchatov u18',
+            height: state.profile.height || '—',
+            weight: state.profile.weight || '—',
+            bodyHistory: state.bodyHistory || [],
+            gymSessions: state.gymSessions || [],
+            basketballSessions: state.basketballSessions || [],
+            wellnessSurveys: state.wellnessSurveys || [],
+            nutritionLog: state.nutritionLog || [],
+            weeklyReports: state.weeklyReports || [],
+            liftingProgressText: latestGym
+              ? `Последняя отметка в зале (${latestGym.date}): ${latestGym.load || 'без указания веса'}. Всего тренировок в зале: ${state.gymSessions.length}.`
+              : 'Тренировки в тренажёрном зале пока не отмечены.',
+            basketballProgressText: latestBball
+              ? `Последняя баскетбольная тренировка (${latestBball.date}): ${latestBball.notes || 'работа на площадке'}. Всего сессий: ${state.basketballSessions.length}.`
+              : 'Баскетбольные тренировки пока не отмечены.',
+            updatedAt: new Date().toISOString(),
+            updatedByUid: cloudUser.uid
+          };
+
+          const publicAthleteRef = doc(cloudDb, 'artifacts', appId, 'public', 'data', 'roster', docId);
+          await setDoc(publicAthleteRef, athletePayload, { merge: true });
+        }
+
+        const userPrivateRef = doc(cloudDb, 'artifacts', appId, 'users', cloudUser.uid, 'profile', 'current');
+        await setDoc(
+          userPrivateRef,
+          {
+            profile: state.profile,
+            bodyHistory: state.bodyHistory,
+            gymSessions: state.gymSessions,
+            basketballSessions: state.basketballSessions,
+            wellnessSurveys: state.wellnessSurveys,
+            nutritionLog: state.nutritionLog,
+            weeklyReports: state.weeklyReports,
+            selectedCoachAthleteId: state.selectedCoachAthleteId,
+            updatedAt: new Date().toISOString()
+          },
+          { merge: true }
+        );
+
+        setCloudStatus('online', 'Облако активно • данные синхронизированы');
+        if (showFeedback) {
+          showToast('Данные синхронизированы с облаком kurchatov u18', 'success');
+        }
+      } catch (err) {
+        console.error('Cloud push failed:', err);
+        setCloudStatus('local', 'Резерв localStorage • облако недоступно');
+        if (showFeedback) {
+          showToast('Облако недоступно, данные сохранены локально', 'info');
+        }
+      }
+    }
+
+    async function initCloudSync() {
+      if (typeof __firebase_config === 'undefined' || !__firebase_config) {
+        setCloudStatus('local', 'Локальный режим • резерв localStorage');
+        return;
+      }
+
+      try {
+        setCloudStatus('syncing', 'Подключение к облаку...');
+        const firebaseConfig = JSON.parse(__firebase_config);
+        const app = initializeApp(firebaseConfig);
+        cloudAuth = getAuth(app);
+        cloudDb = getFirestore(app);
+
+        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
+          await signInWithCustomToken(cloudAuth, __initial_auth_token);
+        } else {
+          await signInAnonymously(cloudAuth);
+        }
+
+        cloudUser = cloudAuth.currentUser;
+        if (!cloudUser) {
+          setCloudStatus('local', 'Локальный режим • вход не выполнен');
+          return;
+        }
+
+        cloudEnabled = true;
+        setCloudStatus('online', 'Облако подключено • kurchatov u18');
+
+        const userDocRef = doc(cloudDb, 'artifacts', appId, 'users', cloudUser.uid, 'profile', 'current');
+        const userSnap = await getDoc(userDocRef);
+        if (userSnap.exists()) {
+          const remoteUser = userSnap.data();
+          isApplyingRemoteUpdate = true;
+          state.profile = { ...state.profile, ...(remoteUser.profile || {}) };
+          if (Array.isArray(remoteUser.bodyHistory) && remoteUser.bodyHistory.length) state.bodyHistory = remoteUser.bodyHistory;
+          if (Array.isArray(remoteUser.gymSessions) && remoteUser.gymSessions.length) state.gymSessions = remoteUser.gymSessions;
+          if (Array.isArray(remoteUser.basketballSessions) && remoteUser.basketballSessions.length) state.basketballSessions = remoteUser.basketballSessions;
+          if (Array.isArray(remoteUser.wellnessSurveys) && remoteUser.wellnessSurveys.length) state.wellnessSurveys = remoteUser.wellnessSurveys;
+          if (Array.isArray(remoteUser.nutritionLog) && remoteUser.nutritionLog.length) state.nutritionLog = remoteUser.nutritionLog;
+          if (Array.isArray(remoteUser.weeklyReports) && remoteUser.weeklyReports.length) state.weeklyReports = remoteUser.weeklyReports;
+          if (remoteUser.selectedCoachAthleteId) state.selectedCoachAthleteId = remoteUser.selectedCoachAthleteId;
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          isApplyingRemoteUpdate = false;
+
+          renderWelcomeAndCoachStatus();
+          renderProfileTab();
+          renderWorkoutsTab();
+          renderNutritionTab();
+          renderWeeklyReportSection();
+        }
+
+        const rosterColRef = collection(cloudDb, 'artifacts', appId, 'public', 'data', 'roster');
+        if (unsubscribeRosterListener) unsubscribeRosterListener();
+
+        unsubscribeRosterListener = onSnapshot(
+          rosterColRef,
+          async (snapshot) => {
+            const cloudAthletes = [];
+            snapshot.forEach((docSnap) => {
+              cloudAthletes.push({ id: docSnap.id, ...docSnap.data() });
+            });
+
+            if (cloudAthletes.length === 0) {
+              for (const demoAthlete of DEFAULT_ROSTER) {
+                await setDoc(doc(cloudDb, 'artifacts', appId, 'public', 'data', 'roster', demoAthlete.id), demoAthlete, { merge: true });
+              }
+              return;
+            }
+
+            isApplyingRemoteUpdate = true;
+            state.roster = cloudAthletes;
+            localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+            isApplyingRemoteUpdate = false;
+
+            if (isCoachIvanChiganov() && state.activeTab === 'coach') {
+              renderCoachDashboard();
+            }
+          },
+          (err) => {
+            console.error('Roster snapshot error:', err);
+            setCloudStatus('local', 'Локальный режим • ошибка подписки на облако');
+          }
+        );
+
+        await pushCurrentAthleteAndProfileToCloud(false);
+      } catch (err) {
+        console.error('Firebase init failed:', err);
+        cloudEnabled = false;
+        setCloudStatus('local', 'Локальный режим • резерв localStorage');
+      }
+    }
+
+    function saveState() {
+      try {
+        state.updatedAt = new Date().toISOString();
+        syncCurrentUserToRoster();
+        localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+        if (!isApplyingRemoteUpdate && cloudEnabled) {
+          pushCurrentAthleteAndProfileToCloud(false);
+        }
+      } catch (err) {
+        console.error('Failed to save state:', err);
+        showToast('Не удалось сохранить данные в памяти браузера', 'error');
+      }
+    }
+
+    function isCoachIvanChiganov() {
+      const fn = (state.profile.firstName || '').trim().toLowerCase();
+      const ln = (state.profile.lastName || '').trim().toLowerCase();
+      const combined = `${fn} ${ln}`.trim();
+      return (fn === 'иван' && ln === 'чиганов') || combined === 'иван чиганов';
+    }
+
+    function syncCurrentUserToRoster() {
+      if (isCoachIvanChiganov()) return;
+      const fn = (state.profile.firstName || '').trim();
+      const ln = (state.profile.lastName || '').trim();
+      if (!fn && !ln) return;
+
+      const userId = 'current-athlete-user';
+      const idx = state.roster.findIndex((a) => a.id === userId);
+      const latestGym = state.gymSessions[0];
+      const latestBball = state.basketballSessions[0];
+
+      const athleteRecord = {
+        id: userId,
+        firstName: fn || 'Спортсмен',
+        lastName: ln || 'kurchatov u18',
+        height: state.profile.height || '—',
+        weight: state.profile.weight || '—',
+        bodyHistory: [...state.bodyHistory],
+        gymSessions: [...state.gymSessions],
+        basketballSessions: [...state.basketballSessions],
+        wellnessSurveys: [...state.wellnessSurveys],
+        nutritionLog: [...state.nutritionLog],
+        weeklyReports: [...state.weeklyReports],
+        liftingProgressText: latestGym
+          ? `Последняя отметка в зале (${latestGym.date}): ${latestGym.load || 'без указания веса'}. Всего тренировок в зале: ${state.gymSessions.length}.`
+          : 'Тренировки в тренажёрном зале пока не отмечены.',
+        basketballProgressText: latestBball
+          ? `Последняя баскетбольная тренировка (${latestBball.date}): ${latestBball.notes || 'работа на площадке'}. Всего сессий: ${state.basketballSessions.length}.`
+          : 'Баскетбольные тренировки пока не отмечены.'
+      };
+
+      if (idx >= 0) {
+        state.roster[idx] = athleteRecord;
+      } else {
+        state.roster.unshift(athleteRecord);
+      }
+    }
+
+    // =========================================================================
+    // TOAST NOTIFICATIONS
+    // =========================================================================
+    function showToast(message, type = 'info') {
+      const container = document.getElementById('toast-container');
+      const el = document.createElement('div');
+      const colors =
+        type === 'success'
+          ? 'bg-emerald-950/95 border-emerald-400/50 text-emerald-200'
+          : type === 'error'
+          ? 'bg-rose-950/95 border-rose-400/50 text-rose-200'
+          : 'bg-slate-900/95 border-blue-400/50 text-blue-100';
+
+      el.className = `pointer-events-auto px-4 py-3 rounded-2xl border shadow-xl text-xs sm:text-sm font-semibold flex items-center gap-2.5 animate-fade-up ${colors}`;
+      el.textContent = message;
+      container.appendChild(el);
+
+      setTimeout(() => {
+        el.style.opacity = '0';
+        el.style.transform = 'translateY(-6px)';
+        el.style.transition = 'all 0.22s ease';
+        setTimeout(() => el.remove(), 240);
+      }, 3200);
+    }
+
+    // =========================================================================
+    // NAVIGATION & WELCOME / COACH BANNERS
+    // =========================================================================
+    window.switchTab = function switchTab(tabName) {
+      if (tabName === 'coach' && !isCoachIvanChiganov()) {
+        showToast('Панель тренера доступна при вводе имени и фамилии: Иван Чиганов', 'info');
+        tabName = 'profile';
+      }
+      state.activeTab = tabName;
+      saveState();
+
+      document.querySelectorAll('.tab-panel').forEach((panel) => {
+        panel.classList.add('hidden');
+      });
+      const targetPanel = document.getElementById(`tab-${tabName}`);
+      if (targetPanel) {
+        targetPanel.classList.remove('hidden');
+      }
+
+      const isCoach = isCoachIvanChiganov();
+      const navGrid = document.getElementById('bottom-nav-grid');
+      const coachNavBtn = document.getElementById('nav-coach-btn');
+      if (isCoach) {
+        coachNavBtn.classList.remove('hidden');
+        navGrid.className = 'max-w-2xl mx-auto grid grid-cols-5 gap-1';
+      } else {
+        coachNavBtn.classList.add('hidden');
+        navGrid.className = 'max-w-2xl mx-auto grid grid-cols-4 gap-1';
+      }
+
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        const active = btn.dataset.tab === tabName;
+        if (active) {
+          btn.classList.add('text-blue-400', 'bg-blue-600/15', 'font-bold');
+          btn.classList.remove('text-slate-400', 'font-medium');
+        } else {
+          btn.classList.remove('text-blue-400', 'bg-blue-600/15', 'font-bold');
+          btn.classList.add('text-slate-400', 'font-medium');
+        }
+      });
+
+      if (tabName === 'coach') renderCoachDashboard();
+      if (tabName === 'report') renderWeeklyReportSection();
+    };
+
+    function renderWelcomeAndCoachStatus() {
+      const banner = document.getElementById('welcome-banner');
+      const titleEl = document.getElementById('welcome-title');
+      const textEl = document.getElementById('welcome-text');
+      const badgeEl = document.getElementById('welcome-badge');
+      const coachBanner = document.getElementById('coach-mode-banner');
+      const rolePill = document.getElementById('role-pill');
+      const subtitleEl = document.getElementById('header-subtitle');
+
+      const fn = (state.profile.firstName || '').trim();
+      const ln = (state.profile.lastName || '').trim();
+      const fullName = `${fn} ${ln}`.trim();
+      const isCoach = isCoachIvanChiganov();
+
+      banner.classList.toggle('hidden', Boolean(state.welcomeDismissed));
+
+      if (isCoach) {
+        badgeEl.textContent = '🏀 kurchatov u18 • Главный тренер';
+        titleEl.textContent = 'Добро пожаловать, Иван Чиганов!';
+        textEl.textContent =
+          'Вы вошли в тренерский режим приложения kurchatov u18. Отслеживайте прогресс, тренировки в залах, питание и самочувствие каждого воспитанника.';
+        coachBanner.classList.remove('hidden');
+        rolePill.textContent = 'Тренер • Иван Чиганов';
+        rolePill.className =
+          'px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-400/20 text-amber-300 border border-amber-400/40';
+        subtitleEl.textContent = 'Тренерский кабинет • Иван Чиганов';
+      } else {
+        coachBanner.classList.add('hidden');
+        rolePill.textContent = 'Спортсмен kurchatov u18';
+        rolePill.className =
+          'px-2.5 py-1 rounded-full text-[11px] font-semibold bg-blue-500/15 text-blue-300 border border-blue-500/30';
+
+        if (fullName) {
+          badgeEl.textContent = '🏀 kurchatov u18 • Личный кабинет';
+          titleEl.textContent = `Добро пожаловать, ${fullName}!`;
+          textEl.textContent =
+            'Рады видеть тебя в приложении kurchatov u18! Отмечай питание, фиксируй тренировки в баскетбольном и тренажёрном залах и проходи опрос самочувствия.';
+          subtitleEl.textContent = `${fullName} • kurchatov u18`;
+        } else {
+          badgeEl.textContent = '🏀 Добро пожаловать в kurchatov u18';
+          titleEl.textContent = 'Приветствуем тебя в команде kurchatov u18!';
+          textEl.textContent =
+            'Заполни отдельно имя, фамилию, рост и вес, отмечай питание и тренировки в залах, проходи опрос после каждой тренировки и следи за недельным отчётом.';
+          subtitleEl.textContent = 'Мониторинг баскетбольной подготовки';
+        }
+      }
+
+      const coachNavBtn = document.getElementById('nav-coach-btn');
+      const navGrid = document.getElementById('bottom-nav-grid');
+      if (isCoach) {
+        coachNavBtn.classList.remove('hidden');
+        navGrid.className = 'max-w-2xl mx-auto grid grid-cols-5 gap-1';
+      } else {
+        coachNavBtn.classList.add('hidden');
+        navGrid.className = 'max-w-2xl mx-auto grid grid-cols-4 gap-1';
+        if (state.activeTab === 'coach') {
+          window.switchTab('profile');
+        }
+      }
+    }
+
+    // =========================================================================
+    // TAB 1: PROFILE & ANTHROPOMETRY
+    // =========================================================================
+    function recordBodySnapshot(heightVal, weightVal) {
+      const h = heightVal !== null && heightVal !== '' ? Number(heightVal) : state.profile.height;
+      const w = weightVal !== null && weightVal !== '' ? Number(weightVal) : state.profile.weight;
+      if (!h && !w) return;
+
+      state.bodyHistory.unshift({
+        date: getTodayISO(),
+        time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+        height: h || '—',
+        weight: w || '—'
+      });
+      if (state.bodyHistory.length > 40) state.bodyHistory.pop();
+    }
+
+    function renderProfileTab() {
+      document.getElementById('input-first-name').value = state.profile.firstName || '';
+      document.getElementById('input-last-name').value = state.profile.lastName || '';
+      document.getElementById('input-height').value = state.profile.height ?? '';
+      document.getElementById('input-weight').value = state.profile.weight ?? '';
+
+      document.getElementById('update-height-input').value = state.profile.height ?? '';
+      document.getElementById('update-weight-input').value = state.profile.weight ?? '';
+
+      document.getElementById('saved-first-name-label').textContent = state.profile.firstName
+        ? `Сохранено: ${state.profile.firstName}`
+        : 'Не сохранено';
+      document.getElementById('saved-last-name-label').textContent = state.profile.lastName
+        ? `Сохранено: ${state.profile.lastName}`
+        : 'Не сохранено';
+      document.getElementById('saved-height-label').textContent = state.profile.height
+        ? `Сохранено: ${state.profile.height} см`
+        : 'Не указан';
+      document.getElementById('saved-weight-label').textContent = state.profile.weight
+        ? `Сохранено: ${state.profile.weight} кг`
+        : 'Не указан';
+
+      document.getElementById('current-height-display').textContent = state.profile.height
+        ? `${state.profile.height} см`
+        : '— см';
+      document.getElementById('current-weight-display').textContent = state.profile.weight
+        ? `${state.profile.weight} кг`
+        : '— кг';
+
+      const historyContainer = document.getElementById('body-history-list');
+      if (!state.bodyHistory.length) {
+        historyContainer.innerHTML =
+          '<p class="text-xs text-slate-500 py-2">История изменений роста и веса пока пуста.</p>';
+      } else {
+        historyContainer.innerHTML = state.bodyHistory
+          .map(
+            (item) => `
+          <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-kurchatov-bg/70 border border-slate-800 text-xs">
+            <span class="text-slate-400">${item.date}${item.time ? ` • ${item.time}` : ''}</span>
+            <span class="font-semibold text-white">
+              Рост: <span class="text-blue-400">${item.height} см</span> • Вес: <span class="text-cyan-300">${item.weight} кг</span>
+            </span>
+          </div>
+        `
+          )
+          .join('');
+      }
+    }
+
+    function bindProfileEvents() {
+      document.getElementById('save-first-name-btn').addEventListener('click', () => {
+        const val = document.getElementById('input-first-name').value.trim();
+        state.profile.firstName = val;
+        saveState();
+        renderWelcomeAndCoachStatus();
+        renderProfileTab();
+        showToast(val ? `Имя «${val}» сохранено` : 'Имя очищено', 'success');
+      });
+
+      document.getElementById('save-last-name-btn').addEventListener('click', () => {
+        const val = document.getElementById('input-last-name').value.trim();
+        state.profile.lastName = val;
+        saveState();
+        renderWelcomeAndCoachStatus();
+        renderProfileTab();
+        showToast(val ? `Фамилия «${val}» сохранена` : 'Фамилия очищена', 'success');
+      });
+
+      document.getElementById('save-height-btn').addEventListener('click', () => {
+        const raw = document.getElementById('input-height').value.trim();
+        const num = Number(raw);
+        if (!raw || Number.isNaN(num) || num < 100 || num > 250) {
+          showToast('Введите корректный рост от 100 до 250 см', 'error');
+          return;
+        }
+        state.profile.height = num;
+        recordBodySnapshot(num, state.profile.weight);
+        saveState();
+        renderProfileTab();
+        showToast(`Рост ${num} см сохранён`, 'success');
+      });
+
+      document.getElementById('save-weight-btn').addEventListener('click', () => {
+        const raw = document.getElementById('input-weight').value.trim();
+        const num = Number(raw);
+        if (!raw || Number.isNaN(num) || num < 30 || num > 200) {
+          showToast('Введите корректный вес от 30 до 200 кг', 'error');
+          return;
+        }
+        state.profile.weight = num;
+        recordBodySnapshot(state.profile.height, num);
+        saveState();
+        renderProfileTab();
+        showToast(`Вес ${num} кг сохранён`, 'success');
+      });
+
+      document.getElementById('update-body-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const hRaw = document.getElementById('update-height-input').value.trim();
+        const wRaw = document.getElementById('update-weight-input').value.trim();
+
+        let updatedAny = false;
+        if (hRaw) {
+          const hNum = Number(hRaw);
+          if (Number.isNaN(hNum) || hNum < 100 || hNum > 250) {
+            showToast('Рост должен быть в пределах 100–250 см', 'error');
+            return;
+          }
+          state.profile.height = hNum;
+          updatedAny = true;
+        }
+        if (wRaw) {
+          const wNum = Number(wRaw);
+          if (Number.isNaN(wNum) || wNum < 30 || wNum > 200) {
+            showToast('Вес должен быть в пределах 30–200 кг', 'error');
+            return;
+          }
+          state.profile.weight = wNum;
+          updatedAny = true;
+        }
+
+        if (!updatedAny) {
+          showToast('Укажите новый рост или новый вес для обновления', 'error');
+          return;
+        }
+
+        recordBodySnapshot(state.profile.height, state.profile.weight);
+        saveState();
+        renderProfileTab();
+        renderWeeklyReportSection();
+        showToast('Рост и вес успешно обновлены!', 'success');
+      });
+    }
+
+    // =========================================================================
+    // TAB 2: WORKOUTS & WELLNESS SURVEY
+    // =========================================================================
+    function getCurrentWeekGymCount() {
+      const currentWeekStart = getWeekStartISO(getTodayISO());
+      return state.gymSessions.filter((s) => getWeekStartISO(s.date) === currentWeekStart).length;
+    }
+
+    function openWellnessSurveyFor(contextLabel) {
+      state.lastWorkoutContext = contextLabel;
+      document.getElementById('survey-workout-context').textContent = `Опрос после тренировки: ${contextLabel}`;
+      document.getElementById('survey-status-badge').textContent = 'Требует заполнения';
+      document.getElementById('survey-status-badge').className =
+        'px-2.5 py-1 rounded-full text-[11px] font-bold bg-amber-500/20 text-amber-300 border border-amber-400/40 shrink-0';
+      document.getElementById('wellness-survey-card').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+
+    function renderWorkoutsTab() {
+      const gymCount = getCurrentWeekGymCount();
+      const clamped = Math.min(gymCount, 3);
+      document.getElementById('gym-week-count').textContent = gymCount;
+      document.getElementById('gym-progress-bar').style.width = `${(clamped / 3) * 100}%`;
+
+      const completedBanner = document.getElementById('gym-completed-banner');
+      const planBadge = document.getElementById('gym-plan-badge');
+      if (gymCount >= 3) {
+        completedBanner.classList.remove('hidden');
+        planBadge.textContent = 'Завершён (3/3+)';
+        planBadge.className =
+          'px-3 py-1 rounded-full text-xs font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40';
+      } else {
+        completedBanner.classList.add('hidden');
+        planBadge.textContent = `Осталось: ${3 - gymCount}`;
+        planBadge.className =
+          'px-3 py-1 rounded-full text-xs font-bold bg-blue-600/20 text-blue-300 border border-blue-500/30';
+      }
+
+      const combined = [
+        ...state.gymSessions.map((g) => ({
+          date: g.date,
+          title: '🏋️ Тренажерный зал',
+          detail: g.load ? `Веса: ${g.load}${g.notes ? ` • ${g.notes}` : ''}` : g.notes || 'Тренировка отмечена'
+        })),
+        ...state.basketballSessions.map((b) => ({
+          date: b.date,
+          title: '🏀 Тренировка в баскетбольном зале',
+          detail: b.notes || 'Тренировка на баскетбольной площадке'
+        })),
+        ...state.wellnessSurveys.map((w) => ({
+          date: w.date,
+          title: `🩺 Опрос самочувствия (${w.workoutType})`,
+          detail: `Сон ${w.sleep}/5 • Мышцы ${w.musclePain}/5 • Суставы ${w.jointPain}/5 • Голова ${w.headache}/5 • Настроение ${w.mood}/5 • Мотивация ${w.motivation}/5${
+            w.comment ? ` — «${w.comment}»` : ''
+          }`
+        }))
+      ].sort((a, b) => (b.date || '').localeCompare(a.date || ''));
+
+      const listEl = document.getElementById('workouts-history-list');
+      if (!combined.length) {
+        listEl.innerHTML =
+          '<p class="text-xs text-slate-500 py-2">Пока нет отмеченных тренировок и опросов самочувствия.</p>';
+      } else {
+        listEl.innerHTML = combined
+          .slice(0, 20)
+          .map(
+            (entry) => `
+          <div class="p-3 rounded-xl bg-kurchatov-bg/80 border border-slate-800 space-y-1">
+            <div class="flex items-center justify-between gap-2">
+              <span class="text-xs sm:text-sm font-bold text-white">${entry.title}</span>
+              <span class="text-[11px] text-slate-400 shrink-0">${entry.date}</span>
+            </div>
+            <p class="text-xs text-slate-300 leading-relaxed">${entry.detail}</p>
+          </div>
+        `
+          )
+          .join('');
+      }
+    }
+
+    function bindWorkoutsEvents() {
+      document.getElementById('gym-date-input').value = getTodayISO();
+
+      const sliders = [
+        ['survey-sleep', 'val-sleep', '/ 5'],
+        ['survey-muscle', 'val-muscle', '/ 5'],
+        ['survey-joint', 'val-joint', '/ 5'],
+        ['survey-headache', 'val-headache', '/ 5'],
+        ['survey-mood', 'val-mood', '/ 5'],
+        ['survey-motivation', 'val-motivation', '/ 5']
+      ];
+      sliders.forEach(([inputId, labelId, suffix]) => {
+        const input = document.getElementById(inputId);
+        const label = document.getElementById(labelId);
+        input.addEventListener('input', () => {
+          label.textContent = `${input.value} ${suffix}`;
+        });
+      });
+
+      document.getElementById('start-bball-workout-btn').addEventListener('click', () => {
+        const today = getTodayISO();
+        const customNotes = document.getElementById('bball-notes-input').value.trim();
+        state.basketballSessions.unshift({
+          date: today,
+          notes: customNotes || 'Тренировка в баскетбольном зале отмечена'
+        });
+        document.getElementById('bball-notes-input').value = '';
+        saveState();
+        renderWorkoutsTab();
+        renderWeeklyReportSection();
+        openWellnessSurveyFor('Тренировка в баскетбольном зале');
+        showToast('Баскетбольная тренировка отмечена! Заполните опрос самочувствия.', 'success');
+      });
+
+      document.getElementById('open-gym-modal-btn').addEventListener('click', () => {
+        document.getElementById('gym-log-panel').scrollIntoView({ behavior: 'smooth', block: 'center' });
+        document.getElementById('gym-load-input').focus();
+      });
+
+      document.getElementById('submit-gym-session-btn').addEventListener('click', () => {
+        const dateVal = document.getElementById('gym-date-input').value || getTodayISO();
+        const loadVal = document.getElementById('gym-load-input').value.trim();
+        const notesVal = document.getElementById('gym-notes-input').value.trim();
+
+        state.gymSessions.unshift({
+          date: dateVal,
+          load: loadVal,
+          notes: notesVal
+        });
+
+        document.getElementById('gym-load-input').value = '';
+        document.getElementById('gym-notes-input').value = '';
+
+        saveState();
+        renderWorkoutsTab();
+        renderWeeklyReportSection();
+
+        const weekCount = getCurrentWeekGymCount();
+        if (weekCount >= 3) {
+          showToast('Ваш тренировочный план на эту неделю завершен', 'success');
+        } else {
+          showToast(`Тренажёрный зал отмечен (${weekCount}/3 за неделю). Пройдите опрос!`, 'success');
+        }
+        openWellnessSurveyFor(`Тренажерный зал (${dateVal})`);
+      });
+
+      document.getElementById('wellness-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const surveyEntry = {
+          date: getTodayISO(),
+          workoutType: state.lastWorkoutContext || 'Тренировка',
+          sleep: Number(document.getElementById('survey-sleep').value),
+          musclePain: Number(document.getElementById('survey-muscle').value),
+          jointPain: Number(document.getElementById('survey-joint').value),
+          headache: Number(document.getElementById('survey-headache').value),
+          mood: Number(document.getElementById('survey-mood').value),
+          motivation: Number(document.getElementById('survey-motivation').value),
+          comment: document.getElementById('survey-comment').value.trim()
+        };
+
+        state.wellnessSurveys.unshift(surveyEntry);
+        document.getElementById('survey-comment').value = '';
+        document.getElementById('survey-status-badge').textContent = 'Сохранено';
+        document.getElementById('survey-status-badge').className =
+          'px-2.5 py-1 rounded-full text-[11px] font-bold bg-emerald-500/20 text-emerald-300 border border-emerald-400/40 shrink-0';
+
+        saveState();
+        renderWorkoutsTab();
+        renderWeeklyReportSection();
+        showToast('Опрос самочувствия сохранён!', 'success');
+      });
+    }
+
+    // =========================================================================
+    // TAB 3: NUTRITION LOG
+    // =========================================================================
+    function renderNutritionTab() {
+      const listEl = document.getElementById('nutrition-history-list');
+      const countEl = document.getElementById('nutrition-total-count');
+      countEl.textContent = `${state.nutritionLog.length} записей`;
+
+      if (!state.nutritionLog.length) {
+        listEl.innerHTML =
+          '<p class="text-xs text-slate-500 py-2">История питания пока пуста. Отметьте первый приём пищи выше.</p>';
+        return;
+      }
+
+      const grouped = {};
+      state.nutritionLog.forEach((item) => {
+        const d = item.date || getTodayISO();
+        if (!grouped[d]) grouped[d] = [];
+        grouped[d].push(item);
+      });
+
+      const sortedDates = Object.keys(grouped).sort((a, b) => b.localeCompare(a));
+
+      listEl.innerHTML = sortedDates
+        .map(
+          (dateKey) => `
+        <div class="rounded-xl bg-kurchatov-bg/70 border border-slate-800 p-3 space-y-2">
+          <div class="flex items-center justify-between border-b border-slate-800/80 pb-1.5">
+            <span class="text-xs font-extrabold text-blue-400">📅 ${dateKey === getTodayISO() ? `Сегодня (${dateKey})` : dateKey}</span>
+            <span class="text-[11px] text-slate-400">${grouped[dateKey].length} приёма</span>
+          </div>
+          <div class="space-y-2">
+            ${grouped[dateKey]
+              .map(
+                (meal) => `
+              <div class="flex items-start justify-between gap-2 text-xs">
+                <div>
+                  <span class="font-bold text-white">${meal.mealType}:</span>
+                  <span class="text-slate-200">${meal.food}</span>
+                  ${meal.kcal ? `<div class="text-[11px] text-slate-400 mt-0.5">${meal.kcal}</div>` : ''}
+                </div>
+                <span class="text-[11px] text-slate-500 shrink-0">${meal.time || ''}</span>
+              </div>
+            `
+              )
+              .join('')}
+          </div>
+        </div>
+      `
+        )
+        .join('');
+    }
+
+    function bindNutritionEvents() {
+      document.getElementById('meal-date-input').value = getTodayISO();
+
+      document.getElementById('nutrition-form').addEventListener('submit', (e) => {
+        e.preventDefault();
+        const mealType = document.getElementById('meal-type-select').value;
+        const dateVal = document.getElementById('meal-date-input').value || getTodayISO();
+        const foodVal = document.getElementById('meal-food-input').value.trim();
+        const kcalVal = document.getElementById('meal-kcal-input').value.trim();
+
+        if (!foodVal) {
+          showToast('Укажите, что вы ели', 'error');
+          return;
+        }
+
+        state.nutritionLog.unshift({
+          date: dateVal,
+          time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+          mealType,
+          food: foodVal,
+          kcal: kcalVal
+        });
+
+        document.getElementById('meal-food-input').value = '';
+        document.getElementById('meal-kcal-input').value = '';
+
+        saveState();
+        renderNutritionTab();
+        showToast('Приём пищи сохранён в истории!', 'success');
+      });
+    }
+
+    // =========================================================================
+    // TAB 4: END-OF-WEEK REPORT
+    // =========================================================================
+    function buildWeeklyReportData() {
+      const fullName = `${state.profile.firstName || ''} ${state.profile.lastName || ''}`.trim() || 'Спортсмен kurchatov u18';
+      const gymCount = getCurrentWeekGymCount();
+      const bballCount = state.basketballSessions.length;
+
+      const liftingNotes = state.gymSessions
+        .map((g) => g.load)
+        .filter(Boolean)
+        .slice(0, 4);
+
+      let weightDeltaText = '';
+      if (state.bodyHistory.length >= 2) {
+        const latest = state.bodyHistory[0];
+        const previous = state.bodyHistory[1];
+        if (typeof latest.weight === 'number' && typeof previous.weight === 'number') {
+          const diff = (latest.weight - previous.weight).toFixed(1);
+          const sign = diff > 0 ? `+${diff}` : diff;
+          weightDeltaText = ` Изменение веса тела: ${sign} кг (текущий вес: ${latest.weight} кг).`;
+        }
+      }
+
+      const liftingSummary =
+        liftingNotes.length > 0
+          ? `Отмечено тренировок в зале за неделю: ${gymCount}/3 (${
+              gymCount >= 3 ? 'план завершён' : 'в процессе'
+            }). Рабочие веса и упражнения: ${liftingNotes.join('; ')}.${weightDeltaText}`
+          : `Тренировок в тренажёрном зале за текущую неделю: ${gymCount}/3. Добавьте рабочие веса при отметке зала, чтобы зафиксировать прогресс в поднятии.${weightDeltaText}`;
+
+      const latestSurvey = state.wellnessSurveys[0];
+      const surveySummary = latestSurvey
+        ? ` Самочувствие: сон ${latestSurvey.sleep}/5, мотивация ${latestSurvey.motivation}/5, настроение ${latestSurvey.mood}/5.`
+        : '';
+
+      const basketballSummary =
+        bballCount > 0
+          ? `Проведено баскетбольных тренировок: ${bballCount}. Последняя запись: ${
+              state.basketballSessions[0].notes || 'работа на площадке'
+            }.${surveySummary}`
+          : `Баскетбольные тренировки пока не отмечены в журнале.${surveySummary}`;
+
+      const messageText = [
+        `🏀 ЕЖЕНЕДЕЛЬНЫЙ ОТЧЁТ • kurchatov u18`,
+        `👤 Спортсмен: ${fullName}`,
+        `📅 Дата отчёта: ${getTodayISO()}`,
+        ``,
+        `🏋️ Прогресс в весах на поднятие:`,
+        liftingSummary,
+        ``,
+        `🏀 Прогресс в баскетболе:`,
+        basketballSummary,
+        ``,
+        gymCount >= 3
+          ? `✅ Статус недели: Ваш тренировочный план на эту неделю завершен`
+          : `⏳ Статус недели: выполнено ${gymCount} из 3 тренировок в тренажёрном зале`
+      ].join('\n');
+
+      return { liftingSummary, basketballSummary, messageText };
+    }
+
+    function renderWeeklyReportSection() {
+      const { liftingSummary, basketballSummary, messageText } = buildWeeklyReportData();
+      document.getElementById('report-lifting-summary').textContent = liftingSummary;
+      document.getElementById('report-basketball-summary').textContent = basketballSummary;
+      document.getElementById('weekly-report-message').textContent = messageText;
+
+      const archiveEl = document.getElementById('weekly-reports-archive');
+      if (!state.weeklyReports.length) {
+        archiveEl.innerHTML =
+          '<p class="text-xs text-slate-500">Сохранённых отчётов пока нет. Нажмите кнопку выше, чтобы сформировать отчёт.</p>';
+      } else {
+        archiveEl.innerHTML = state.weeklyReports
+          .map(
+            (rep) => `
+          <div class="p-3 rounded-xl bg-kurchatov-bg/80 border border-slate-800 space-y-1">
+            <div class="flex items-center justify-between text-xs">
+              <span class="font-bold text-blue-300">Отчёт от ${rep.date}</span>
+              <span class="text-[11px] text-slate-400">${rep.time || ''}</span>
+            </div>
+            <pre class="whitespace-pre-wrap text-[11px] text-slate-300 font-sans">${rep.message}</pre>
+          </div>
+        `
+          )
+          .join('');
+      }
+    }
+
+    function bindWeeklyReportEvents() {
+      document.getElementById('generate-weekly-report-btn').addEventListener('click', () => {
+        const { messageText } = buildWeeklyReportData();
+        state.weeklyReports.unshift({
+          date: getTodayISO(),
+          time: new Date().toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }),
+          message: messageText
+        });
+        saveState();
+        renderWeeklyReportSection();
+        showToast('Еженедельный отчёт сформирован и сохранён!', 'success');
+      });
+
+      document.getElementById('copy-report-btn').addEventListener('click', () => {
+        const text = document.getElementById('weekly-report-message').textContent;
+        const tempTextarea = document.createElement('textarea');
+        tempTextarea.value = text;
+        document.body.appendChild(tempTextarea);
+        tempTextarea.select();
+        try {
+          document.execCommand('copy');
+          showToast('Текст отчёта скопирован в буфер обмена', 'success');
+        } catch (err) {
+          showToast('Не удалось скопировать текст', 'error');
+        }
+        document.body.removeChild(tempTextarea);
+      });
+    }
+
+    // =========================================================================
+    // TAB 5: COACH DASHBOARD FOR ИВАН ЧИГАНОВ
+    // =========================================================================
+    function renderCoachDashboard() {
+      if (!isCoachIvanChiganov()) return;
+
+      const listContainer = document.getElementById('coach-athlete-list');
+      const detailContainer = document.getElementById('coach-athlete-detail');
+      const countBadge = document.getElementById('coach-athletes-count');
+
+      countBadge.textContent = `${state.roster.length} воспитанника`;
+
+      if (!state.selectedCoachAthleteId || !state.roster.some((a) => a.id === state.selectedCoachAthleteId)) {
+        state.selectedCoachAthleteId = state.roster[0]?.id || null;
+      }
+
+      listContainer.innerHTML = state.roster
+        .map((athlete) => {
+          const active = athlete.id === state.selectedCoachAthleteId;
+          return `
+          <button
+            type="button"
+            data-athlete-id="${athlete.id}"
+            class="coach-athlete-chip px-3.5 py-2 rounded-xl text-xs font-bold border transition active:scale-95 ${
+              active
+                ? 'bg-blue-600 text-white border-blue-400 shadow-md shadow-blue-600/30'
+                : 'bg-kurchatov-bg text-slate-300 border-slate-700 hover:border-blue-500/50'
+            }"
+          >
+            ${athlete.firstName} ${athlete.lastName}
+          </button>
+        `;
+        })
+        .join('');
+
+      document.querySelectorAll('.coach-athlete-chip').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          state.selectedCoachAthleteId = btn.dataset.athleteId;
+          saveState();
+          renderCoachDashboard();
+        });
+      });
+
+      const athlete = state.roster.find((a) => a.id === state.selectedCoachAthleteId);
+      if (!athlete) {
+        detailContainer.innerHTML = '<p class="text-xs text-slate-400">Выберите воспитанника для просмотра.</p>';
+        return;
+      }
+
+      const gymSessions = athlete.gymSessions || [];
+      const bballSessions = athlete.basketballSessions || [];
+      const surveys = athlete.wellnessSurveys || [];
+      const meals = athlete.nutritionLog || [];
+      const latestSurvey = surveys[0];
+
+      detailContainer.innerHTML = `
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-slate-800 pb-3">
+          <div>
+            <h3 class="text-lg font-extrabold text-white">${athlete.firstName} ${athlete.lastName}</h3>
+            <p class="text-xs text-slate-400">Воспитанник команды kurchatov u18</p>
+          </div>
+          <div class="flex items-center gap-2 text-xs">
+            <span class="px-2.5 py-1 rounded-lg bg-blue-950 text-blue-300 border border-blue-500/30 font-semibold">
+              Рост: ${athlete.height || '—'} см
+            </span>
+            <span class="px-2.5 py-1 rounded-lg bg-cyan-950 text-cyan-300 border border-cyan-500/30 font-semibold">
+              Вес: ${athlete.weight || '—'} кг
+            </span>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+          <div class="p-3 rounded-xl bg-kurchatov-card border border-slate-800 space-y-1">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-indigo-400">🏋️ Прогресс в весах на поднятие</div>
+            <p class="text-xs text-slate-200 leading-relaxed">
+              ${athlete.liftingProgressText || `Тренировок в зале: ${gymSessions.length}`}
+            </p>
+          </div>
+          <div class="p-3 rounded-xl bg-kurchatov-card border border-slate-800 space-y-1">
+            <div class="text-[11px] font-bold uppercase tracking-wider text-blue-400">🏀 Прогресс в баскетболе</div>
+            <p class="text-xs text-slate-200 leading-relaxed">
+              ${athlete.basketballProgressText || `Баскетбольных тренировок: ${bballSessions.length}`}
+            </p>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 sm:grid-cols-4 gap-2.5 text-center">
+          <div class="p-2.5 rounded-xl bg-kurchatov-card border border-slate-800">
+            <div class="text-base font-extrabold text-white">${gymSessions.length}</div>
+            <div class="text-[11px] text-slate-400">Тренажёрный зал</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-kurchatov-card border border-slate-800">
+            <div class="text-base font-extrabold text-white">${bballSessions.length}</div>
+            <div class="text-[11px] text-slate-400">Баскетбол</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-kurchatov-card border border-slate-800">
+            <div class="text-base font-extrabold text-white">${meals.length}</div>
+            <div class="text-[11px] text-slate-400">Записей питания</div>
+          </div>
+          <div class="p-2.5 rounded-xl bg-kurchatov-card border border-slate-800">
+            <div class="text-base font-extrabold text-white">${surveys.length}</div>
+            <div class="text-[11px] text-slate-400">Опросов самочувствия</div>
+          </div>
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-xs font-bold text-amber-300">🩺 Последний опрос самочувствия</div>
+          ${
+            latestSurvey
+              ? `
+            <div class="p-3 rounded-xl bg-kurchatov-card border border-slate-800 text-xs text-slate-200 space-y-1">
+              <div class="text-[11px] text-slate-400">${latestSurvey.date} • ${latestSurvey.workoutType}</div>
+              <div>
+                Сон: <b>${latestSurvey.sleep}/5</b> • Мышцы: <b>${latestSurvey.musclePain}/5</b> • Суставы: <b>${latestSurvey.jointPain}/5</b> • Головная боль: <b>${latestSurvey.headache}/5</b> • Настроение: <b>${latestSurvey.mood}/5</b> • Мотивация: <b>${latestSurvey.motivation}/5</b>
+              </div>
+              ${latestSurvey.comment ? `<div class="text-slate-300 italic">«${latestSurvey.comment}»</div>` : ''}
+            </div>
+          `
+              : '<p class="text-xs text-slate-500">Опросов пока нет.</p>'
+          }
+        </div>
+
+        <div class="space-y-1.5">
+          <div class="text-xs font-bold text-blue-300">🥗 Последние приёмы пищи</div>
+          ${
+            meals.length
+              ? meals
+                  .slice(0, 4)
+                  .map(
+                    (m) => `
+                <div class="flex items-center justify-between px-3 py-2 rounded-xl bg-kurchatov-card border border-slate-800 text-xs">
+                  <span class="text-slate-200"><b>${m.mealType}:</b> ${m.food}</span>
+                  <span class="text-[11px] text-slate-400 shrink-0 ml-2">${m.date}</span>
+                </div>
+              `
+                  )
+                  .join('')
+              : '<p class="text-xs text-slate-500">Записей о питании пока нет.</p>'
+          }
+        </div>
+      `;
+    }
+
+    // =========================================================================
+    // APP INITIALIZATION
+    // =========================================================================
+    document.addEventListener('DOMContentLoaded', () => {
+      document.querySelectorAll('.nav-btn').forEach((btn) => {
+        btn.addEventListener('click', () => window.switchTab(btn.dataset.tab));
+      });
+
+      document.getElementById('manual-sync-btn').addEventListener('click', () => {
+        pushCurrentAthleteAndProfileToCloud(true);
+      });
+
+      document.getElementById('dismiss-welcome-btn').addEventListener('click', () => {
+        state.welcomeDismissed = true;
+        saveState();
+        renderWelcomeAndCoachStatus();
+      });
+
+      document.getElementById('open-welcome-btn').addEventListener('click', () => {
+        state.welcomeDismissed = false;
+        saveState();
+        renderWelcomeAndCoachStatus();
+        document.getElementById('welcome-banner').scrollIntoView({ behavior: 'smooth', block: 'start' });
+      });
+
+      bindProfileEvents();
+      bindWorkoutsEvents();
+      bindNutritionEvents();
+      bindWeeklyReportEvents();
+
+      renderWelcomeAndCoachStatus();
+      renderProfileTab();
+      renderWorkoutsTab();
+      renderNutritionTab();
+      renderWeeklyReportSection();
+      window.switchTab(state.activeTab || 'profile');
+      initCloudSync();
+    });
+  </script>
+</body>
+</html>
